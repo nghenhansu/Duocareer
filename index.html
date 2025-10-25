@@ -1,0 +1,776 @@
+
+
+import React, { useState, useRef, useEffect } from 'react';
+import ReactDOM from 'react-dom/client';
+import { GoogleGenAI, Chat, GenerateContentResponse } from '@google/genai';
+
+// --- Interfaces ---
+interface ICareerAdvice {
+    nextLevelSkills: string[];
+    growthTrajectories: string[];
+    strategicChallenge: string;
+}
+
+interface IBlogPost {
+    category: string;
+    title: string;
+    summary: string;
+    imageUrl: string;
+}
+
+// --- LANDING PAGE COMPONENTS ---
+
+const LandingPageHeader = () => {
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+    useEffect(() => {
+        const body = document.body;
+        if (isMenuOpen) {
+            body.style.overflow = 'hidden';
+        } else {
+            body.style.overflow = 'auto';
+        }
+        return () => {
+            body.style.overflow = 'auto';
+        };
+    }, [isMenuOpen]);
+
+    const toggleMenu = () => {
+        setIsMenuOpen(!isMenuOpen);
+    };
+    
+    const closeMenu = () => {
+        setIsMenuOpen(false);
+    }
+
+    return (
+        <>
+            <header className="header">
+                <div className="nav-container">
+                    <a href="#" className="logo">DuoCareers</a>
+                    <nav className={`nav-links ${isMenuOpen ? 'open' : ''}`}>
+                        <a href="#solutions" onClick={closeMenu}>Giải Pháp</a>
+                        <a href="#insights" onClick={closeMenu}>Góc Chuyên Gia</a>
+                        <a href="#why-us" onClick={closeMenu}>Tại Sao Chọn Chúng Tôi</a>
+                        <a href="#pricing" onClick={closeMenu}>Bảng Giá</a>
+                        <a href="#blog" onClick={closeMenu}>Blog</a>
+                        <a href="#ai-advisor" onClick={closeMenu}>AI Cố Vấn</a>
+                    </nav>
+                    <button className="hamburger" onClick={toggleMenu} aria-label="Toggle menu" aria-expanded={isMenuOpen}>
+                        <span className="hamburger-box">
+                            <span className="hamburger-inner"></span>
+                        </span>
+                    </button>
+                </div>
+            </header>
+            {isMenuOpen && <div className="page-overlay" onClick={toggleMenu}></div>}
+        </>
+    );
+};
+
+const Hero = () => (
+    <section className="hero">
+        <div className="container">
+            <h1>Sự nghiệp của bạn không chỉ là một công việc.</h1>
+            <h2 className="slogan">Double your careers!</h2>
+            <p>Sau nhiều năm cống hiến, bạn có cảm thấy mình đang chững lại? Đã đến lúc biến kinh nghiệm thành di sản, kiến tạo một sự nghiệp tự chủ, bền vững và đầy cảm hứng. DuoCareers là người đồng hành chiến lược giúp bạn thực hiện điều đó.</p>
+            <a href="#pricing" className="cta-button">Khám Phá Giải Pháp</a>
+        </div>
+    </section>
+);
+
+const Solutions = () => (
+    <section id="solutions" className="section">
+        <div className="container">
+            <h2 className="section-title">Hệ Điều Hành Sự Nghiệp Của Bạn</h2>
+            <p className="section-subtitle">Chúng tôi cung cấp một giải pháp toàn diện theo 3 giai đoạn, giúp bạn từ tái định vị chiến lược đến thực thi hiệu quả.</p>
+            <div className="solutions-grid">
+                <div className="solution-card">
+                    <div className="solution-step">01</div>
+                    <h3>Định vị & Kiến tạo Chiến lược</h3>
+                    <p>Cùng các chuyên gia của chúng tôi phân tích sâu sắc điểm mạnh, giá trị cốt lõi và khát vọng của bạn để xây dựng một "luận án sự nghiệp" độc nhất, biến kinh nghiệm thành lợi thế cạnh tranh.</p>
+                </div>
+                <div className="solution-card">
+                    <div className="solution-step">02</div>
+                    <h3>Kích hoạt "Hệ điều hành"</h3>
+                    <p>Lộ trình phát triển chủ động, linh hoạt và được hỗ trợ trọn gói, chất lượng cao.</p>
+                </div>
+                <div className="solution-card">
+                    <div className="solution-step">03</div>
+                    <h3>Gia nhập Cộng đồng Tinh hoa</h3>
+                    <p>Kết nối với mạng lưới các nhà lãnh đạo và chuyên gia cùng chí hướng. Tham gia các sự kiện và workshop độc quyền để mở rộng tầm ảnh hưởng và không ngừng phát triển.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+);
+
+
+const InsightItem = ({ title, children, isOpen, onToggle }: { title: string, children: React.ReactNode, isOpen: boolean, onToggle: () => void }) => (
+    <div className="insight-card">
+        <button className="insight-header" onClick={onToggle} aria-expanded={isOpen}>
+            <h3>{title}</h3>
+            <span className="toggle-icon">{isOpen ? '−' : '+'}</span>
+        </button>
+        {isOpen && (
+            <div className="insight-content">
+                {children}
+            </div>
+        )}
+    </div>
+);
+
+const CareerInsights = () => {
+    const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+    const handleToggle = (index: number) => {
+        setOpenIndex(openIndex === index ? null : index);
+    };
+
+    return (
+        <section id="insights" className="section insights-section">
+            <div className="container">
+                <h2 className="section-title">Góc Chuyên Gia</h2>
+                <p className="section-subtitle">Nền tảng lý thuyết vững chắc đằng sau phương pháp tư vấn của chúng tôi, giúp bạn hiểu rõ và làm chủ sự nghiệp.</p>
+                <div className="insights-container">
+                    <InsightItem title="Khung EPL (Entrepreneurship, Professionalism, Leadership)" isOpen={openIndex === 0} onToggle={() => handleToggle(0)}>
+                        <p>Một mô hình đa chiều để phát triển vốn nhân lực trong thế kỷ 21, xem sự nghiệp là một không gian ba chiều, cho phép bạn phát triển đồng thời:</p>
+                        <ul>
+                            <li><strong>Tinh thần Khởi nghiệp (E):</strong> Khả năng nhận diện, khai thác cơ hội và đổi mới.</li>
+                            <li><strong>Tính Chuyên nghiệp (P):</strong> Năng lực chuyên môn sâu rộng và đạo đức nghề nghiệp.</li>
+                            <li><strong>Năng lực Lãnh đạo (L):</strong> Khả năng định hướng, truyền cảm hứng và quản lý đội nhóm.</li>
+                        </ul>
+                    </InsightItem>
+                    <InsightItem title="Mô hình T-Shaped (Kỹ năng hình chữ T)" isOpen={openIndex === 1} onToggle={() => handleToggle(1)}>
+                        <p>Mô tả một chuyên gia toàn diện, kết hợp giữa kiến thức chuyên sâu và các kỹ năng mở rộng:</p>
+                        <ul>
+                            <li><strong>Chiều sâu (Trục dọc):</strong> Kiến thức, kỹ năng chuyên môn đặc thù trong một lĩnh vực cụ thể (ví dụ: Tài chính, Công nghệ).</li>
+                            <li><strong>Chiều rộng (Trục ngang):</strong> Các kỹ năng mềm và kỹ năng chuyển đổi như quản lý dự án, tư duy chiến lược, giao tiếp và hợp tác liên ngành.</li>
+                        </ul>
+                    </InsightItem>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+const WhyChooseUs = () => (
+    <section id="why-us" className="section why-choose-us-section">
+        <div className="container">
+            <h2 className="section-title">Tại Sao Đầu Tư Sự Nghiệp Cùng DuoCareers?</h2>
+            <p className="section-subtitle">Chúng tôi không chỉ đưa ra lời khuyên. Chúng tôi đồng hành kiến tạo nên phiên bản sự nghiệp vượt trội nhất của bạn.</p>
+            <div className="reasons-grid">
+                <div className="reason-card">
+                    <div className="icon">👥</div>
+                    <h3>Đội Ngũ Chuyên Gia Thực Chiến</h3>
+                    <p>Đội ngũ của chúng tôi là các nhà lãnh đạo, nhà sáng lập và chuyên gia huấn luyện được chứng nhận quốc tế, kết hợp giữa lý thuyết toàn cầu và kinh nghiệm sâu sắc tại thị trường Việt Nam.</p>
+                </div>
+                <div className="reason-card">
+                    <div className="icon">🔬</div>
+                    <h3>Phương Pháp Luận Độc Quyền</h3>
+                    <p>Mọi giải pháp đều dựa trên các khung lý thuyết đã được kiểm chứng (EPL, T-Shaped), đảm bảo lộ trình của bạn không chỉ linh hoạt mà còn bền vững và có thể đo lường được.</p>
+                </div>
+                <div className="reason-card">
+                    <div className="icon">🗺️</div>
+                    <h3>Lộ Trình Cá Nhân Hóa & Bền Vững</h3>
+                    <p>Chúng tôi không cung cấp giải pháp tức thời. Thay vào đó, chúng tôi xây dựng năng lực nội tại cho bạn, giúp bạn tự tin điều hướng sự nghiệp trong dài hạn.</p>
+                </div>
+                 <div className="reason-card">
+                    <div className="icon">⚙️</div>
+                    <h3>Giải Pháp Toàn Diện</h3>
+                    <p>Chúng tôi là nền tảng duy nhất kết hợp tư vấn chiến lược cao cấp và bộ công cụ thực thi, giải quyết triệt để các rào cản quan trọng và bảo mật giúp bạn tập trung vào điều quan trọng nhất: phát triển.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+);
+
+const RegistrationModal = ({ isOpen, onClose, packageName }: { isOpen: boolean, onClose: () => void, packageName: string }) => {
+    const [formData, setFormData] = useState({ name: '', phone: '', email: '' });
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState(false);
+    const modalRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (isOpen) {
+            document.body.style.overflow = 'hidden';
+            setFormData({ name: '', phone: '', email: '' });
+            setError('');
+            setSuccess(false);
+            setIsSubmitting(false);
+        } else {
+            document.body.style.overflow = 'auto';
+        }
+        return () => { document.body.style.overflow = 'auto' };
+    }, [isOpen]);
+
+    const handleClose = () => {
+        if (isSubmitting) return;
+        onClose();
+    };
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setFormData({ ...formData, [e.target.name]: e.target.value });
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!formData.name || !formData.phone || !formData.email) {
+            setError('Vui lòng điền đầy đủ thông tin.');
+            return;
+        }
+        if (!/\S+@\S+\.\S+/.test(formData.email)) {
+            setError('Vui lòng nhập một địa chỉ email hợp lệ.');
+            return;
+        }
+        setError('');
+        setIsSubmitting(true);
+        
+        // Simulate API call
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
+        console.log('Form Submitted:', { ...formData, package: packageName });
+        setSuccess(true);
+        setIsSubmitting(false);
+
+        setTimeout(() => {
+            handleClose();
+        }, 2000);
+    };
+
+    if (!isOpen) return null;
+
+    return (
+        <div className="registration-modal-overlay" onClick={handleClose}>
+            <div className="registration-modal-content" onClick={(e) => e.stopPropagation()} ref={modalRef}>
+                <header className="registration-modal-header">
+                    <h3>Đăng Ký Tư Vấn</h3>
+                    <button onClick={handleClose} disabled={isSubmitting} className="close-button" aria-label="Close modal">&times;</button>
+                </header>
+                <div className="registration-modal-body">
+                    {success ? (
+                        <div className="success-message">
+                            <h4>Đăng ký thành công!</h4>
+                            <p>Cảm ơn bạn đã quan tâm đến gói <strong>{packageName}</strong>. Chúng tôi sẽ liên hệ với bạn sớm nhất.</p>
+                        </div>
+                    ) : (
+                        <>
+                            <p className="package-info">Bạn đang đăng ký gói: <strong>{packageName}</strong></p>
+                            <form onSubmit={handleSubmit} noValidate>
+                                <div className="form-group">
+                                    <label htmlFor="name">Họ và Tên</label>
+                                    <input type="text" id="name" name="name" value={formData.name} onChange={handleChange} required aria-required="true" />
+                                </div>
+                                <div className="form-group">
+                                    <label htmlFor="phone">Số Điện Thoại</label>
+                                    <input type="tel" id="phone" name="phone" value={formData.phone} onChange={handleChange} required aria-required="true" />
+                                </div>
+                                <div className="form-group">
+                                    <label htmlFor="email">Email</label>
+                                    <input type="email" id="email" name="email" value={formData.email} onChange={handleChange} required aria-required="true" />
+                                </div>
+                                {error && <p className="error-message" role="alert">{error}</p>}
+                                <button type="submit" className="submit-btn" disabled={isSubmitting}>
+                                    {isSubmitting ? (
+                                        <>
+                                            <div className="loader-small"></div>
+                                            <span>Đang gửi...</span>
+                                        </>
+                                    ) : 'Gửi Đăng Ký'}
+                                </button>
+                            </form>
+                        </>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const Pricing = () => {
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [selectedPackage, setSelectedPackage] = useState('');
+
+    const handleOpenModal = (packageName: string) => {
+        setSelectedPackage(packageName);
+        setIsModalOpen(true);
+    };
+
+    const handleCloseModal = () => {
+        setIsModalOpen(false);
+        // Delay clearing package name to allow for modal fade-out animation if any
+        setTimeout(() => setSelectedPackage(''), 300);
+    };
+
+    return (
+        <section id="pricing" className="section pricing-section">
+            <div className="container">
+                <h2 className="section-title">Các Gói Dịch Vụ</h2>
+                <p className="section-subtitle">Đầu tư vào sự nghiệp của bạn một cách chiến lược. Chọn gói dịch vụ phù hợp để bắt đầu.</p>
+                <div className="pricing-grid">
+                    <div className="pricing-card">
+                        <h3>Khám Phá</h3>
+                        <p className="price">Từ <span>$100</span></p>
+                        <ul className="features-list">
+                            <li>Đánh giá Năng lực & Mục tiêu</li>
+                            <li>Phân tích Hồ sơ Sự nghiệp</li>
+                            <li>1 phiên làm việc 1:1 (60 phút)</li>
+                            <li>Báo cáo sơ bộ & Lộ trình đề xuất</li>
+                        </ul>
+                        <button onClick={() => handleOpenModal('Khám Phá')} className="cta-button-outline">Chọn Gói Này</button>
+                    </div>
+                    <div className="pricing-card">
+                        <h3>Tăng Tốc</h3>
+                        <p className="price"><span>Liên hệ</span></p>
+                        <ul className="features-list">
+                            <li>Bao gồm gói <strong>Khám Phá</strong></li>
+                            <li>Xây dựng Lộ trình Phát triển chi tiết</li>
+                            <li>3 phiên huấn luyện chuyên sâu</li>
+                            <li>Chiến lược Xây dựng Thương hiệu Cá nhân</li>
+                        </ul>
+                        <button onClick={() => handleOpenModal('Tăng Tốc')} className="cta-button-outline">Chọn Gói Này</button>
+                    </div>
+                    <div className="pricing-card highlighted">
+                        <div className="badge">Đề xuất</div>
+                        <h3>Kiến Tạo (Startup)</h3>
+                        <p className="price"><span>Liên hệ</span></p>
+                        <ul className="features-list">
+                            <li>Dành cho <strong>Chủ DN & Nhà Sáng Lập</strong></li>
+                            <li>Cố vấn Mô hình Kinh doanh</li>
+                            <li>Phát triển Năng lực Lãnh đạo Founder</li>
+                            <li>Chiến lược Mạng lưới & Kêu gọi vốn</li>
+                        </ul>
+                        <button onClick={() => handleOpenModal('Kiến Tạo (Startup)')} className="cta-button">Chọn Gói Này</button>
+                    </div>
+                    <div className="pricing-card">
+                        <h3>Chuyển Đổi</h3>
+                        <p className="price"><span>Liên hệ</span></p>
+                        <ul className="features-list">
+                            <li>Bao gồm gói <strong>Tăng Tốc</strong></li>
+                            <li>Đồng hành sự nghiệp (3-6 tháng)</li>
+                            <li>Huấn luyện không giới hạn (thỏa thuận)</li>
+                            <li>Tối ưu hóa LinkedIn & CV toàn diện</li>
+                        </ul>
+                        <button onClick={() => handleOpenModal('Chuyển Đổi')} className="cta-button-outline">Chọn Gói Này</button>
+                    </div>
+                </div>
+            </div>
+            <RegistrationModal isOpen={isModalOpen} onClose={handleCloseModal} packageName={selectedPackage} />
+        </section>
+    );
+};
+
+const Blog = () => {
+    const [posts, setPosts] = useState<IBlogPost[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        const fetchPosts = async () => {
+            if (!process.env.API_KEY) {
+                setError('API Key is not configured.');
+                setLoading(false);
+                return;
+            }
+            setLoading(true);
+            setError('');
+            try {
+                const ai = new GoogleGenAI({ apiKey: process.env.API_KEY as string });
+
+                const blogPrompt = `
+                    Với vai trò là một chuyên gia content marketing cho DuoCareers, một công ty tư vấn sự nghiệp chiến lược tại Việt Nam, hãy tạo ra 3 bài viết blog hấp dẫn.
+                    Mục tiêu là các chuyên gia, nhà quản lý đang muốn phát triển sự nghiệp.
+                    Chủ đề xoay quanh: phát triển sự nghiệp, lãnh đạo, kỹ năng chuyên môn, xây dựng thương hiệu cá nhân, mô hình T-shaped, và khung EPL (Entrepreneurship, Professionalism, Leadership).
+
+                    **Yêu cầu định dạng đầu ra:**
+                    - Trả về một mảng JSON hợp lệ, chứa chính xác 3 đối tượng.
+                    - **Không** bao gồm bất kỳ văn bản, giải thích, hay markdown (như \`\`\`json) nào trước hoặc sau mảng JSON.
+                    - Mỗi đối tượng trong mảng phải có cấu trúc sau:
+                    {
+                      "category": "string",
+                      "title": "string (bằng tiếng Việt)",
+                      "summary": "string (tóm tắt 2-3 câu bằng tiếng Việt)",
+                      "image_prompt": "string (mô tả chi tiết bằng tiếng Anh để tạo ảnh)"
+                    }
+                    - Đảm bảo tất cả các giá trị chuỗi được bao bọc trong dấu ngoặc kép (") và được escape đúng chuẩn JSON.
+
+                    Ví dụ về một đối tượng:
+                    {
+                      "category": "Lãnh đạo",
+                      "title": "Vượt Qua Khủng Hoảng: 5 Năng Lực Lãnh Đạo Cần Thiết",
+                      "summary": "Trong môi trường kinh doanh đầy biến động, lãnh đạo không chỉ là dẫn dắt. Đây là 5 năng lực cốt lõi giúp bạn vững vàng chèo lái tổ chức vượt qua mọi thử thách.",
+                      "image_prompt": "A confident Vietnamese manager standing calmly in a stormy business environment, with charts and graphs fluctuating wildly in the background, symbolizing stability amidst chaos."
+                    }
+                `;
+
+                const textResponse = await ai.models.generateContent({
+                    model: 'gemini-2.5-flash-preview-04-17',
+                    contents: blogPrompt,
+                    config: { responseMimeType: 'application/json' },
+                });
+
+                let jsonStr = textResponse.text.trim();
+                const fenceRegex = /^```(\w*)?\s*\n?(.*?)\n?\s*```$/s;
+                const match = jsonStr.match(fenceRegex);
+                if (match && match[2]) {
+                    jsonStr = match[2].trim();
+                }
+                const generatedPosts = JSON.parse(jsonStr);
+
+                const fullPosts = await Promise.all(
+                    generatedPosts.map(async (post: any) => {
+                        const imageResponse = await ai.models.generateImages({
+                            model: 'imagen-3.0-generate-002',
+                            prompt: post.image_prompt,
+                            config: { numberOfImages: 1, outputMimeType: 'image/jpeg' },
+                        });
+
+                        const imageUrl = `data:image/jpeg;base64,${imageResponse.generatedImages[0].image.imageBytes}`;
+                        return {
+                            category: post.category,
+                            title: post.title,
+                            summary: post.summary,
+                            imageUrl: imageUrl,
+                        };
+                    })
+                );
+
+                setPosts(fullPosts);
+            } catch (err) {
+                console.error("Error fetching blog posts:", err);
+                setError('Không thể tải bài viết. Vui lòng thử lại sau.');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchPosts();
+    }, []);
+
+    const renderContent = () => {
+        if (loading) {
+            return (
+                <div className="blog-grid">
+                    {[...Array(3)].map((_, i) => (
+                        <div key={i} className="blog-post-card blog-post-skeleton">
+                            <div className="skeleton-image"></div>
+                            <div className="blog-post-content">
+                                <div className="skeleton-line" style={{ width: '30%', height: '20px' }}></div>
+                                <div className="skeleton-line" style={{ width: '90%', height: '24px' }}></div>
+                                <div className="skeleton-line" style={{ width: '100%' }}></div>
+                                <div className="skeleton-line" style={{ width: '80%' }}></div>
+                                <div className="skeleton-line" style={{ width: '40%', marginTop: 'auto', height: '20px' }}></div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        if (error) {
+            return <p className="error-message" style={{ textAlign: 'center' }}>{error}</p>;
+        }
+
+        return (
+            <div className="blog-grid">
+                {posts.map((post, index) => (
+                    <div key={index} className="blog-post-card">
+                        <img src={post.imageUrl} alt={post.title} className="blog-post-image" />
+                        <div className="blog-post-content">
+                            <span className="blog-post-category">{post.category}</span>
+                            <h3>{post.title}</h3>
+                            <p>{post.summary}</p>
+                            <a href="#" className="read-more">Đọc thêm &rarr;</a>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        );
+    };
+
+    return (
+        <section id="blog" className="section blog-section">
+            <div className="container">
+                <h2 className="section-title">Bài Viết Mới Nhất</h2>
+                <p className="section-subtitle">Kiến thức, xu hướng và câu chuyện truyền cảm hứng về phát triển sự nghiệp trong kỷ nguyên mới, được tạo bởi AI.</p>
+                {renderContent()}
+                <div style={{ textAlign: 'center', marginTop: '3rem' }}>
+                    <a href="#" className="cta-button">Xem Tất Cả Bài Viết</a>
+                </div>
+            </div>
+        </section>
+    );
+};
+
+
+const AITool = () => {
+    const [jobTitle, setJobTitle] = useState('');
+    const [advice, setAdvice] = useState<ICareerAdvice | null>(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
+    const resultsRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (advice && resultsRef.current) {
+            resultsRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, [advice]);
+
+    const handleGenerateAdvice = async () => {
+        if (!jobTitle.trim()) {
+            setError('Vui lòng nhập chức danh công việc.');
+            return;
+        }
+        if (!process.env.API_KEY) {
+            setError('API Key is not configured.');
+            return;
+        }
+
+        setLoading(true);
+        setError('');
+        setAdvice(null);
+
+        try {
+            const ai = new GoogleGenAI({ apiKey: process.env.API_KEY as string });
+            const prompt = `Với vai trò là một chuyên gia tư vấn sự nghiệp cho lãnh đạo cấp cao tại Việt Nam, hãy phân tích chức danh "${jobTitle}".
+
+            **Phân tích dựa trên:**
+            - Khung EPL (Entrepreneurship, Professionalism, Leadership)
+            - Mô hình T-Shaped
+
+            **Yêu cầu định dạng đầu ra:**
+            - Trả về một đối tượng JSON hợp lệ.
+            - **Không** bao gồm bất kỳ văn bản, giải thích, hay markdown (như \`\`\`json) nào trước hoặc sau đối tượng JSON.
+            - Đối tượng JSON phải có cấu trúc sau:
+            {
+              "nextLevelSkills": ["string", "string", "string"],
+              "growthTrajectories": ["string", "string"],
+              "strategicChallenge": "string"
+            }
+            - "nextLevelSkills": Cung cấp chính xác 3 kỹ năng cụ thể cần trau dồi bằng tiếng Việt.
+            - "growthTrajectories": Cung cấp chính xác 2 con đường sự nghiệp tiềm năng bằng tiếng Việt.
+            - "strategicChallenge": Mô tả 1 thách thức chiến lược lớn nhất bằng tiếng Việt.`;
+
+            const response = await ai.models.generateContent({
+                model: 'gemini-2.5-flash-preview-04-17',
+                contents: prompt,
+                config: {
+                    responseMimeType: 'application/json',
+                    thinkingConfig: { thinkingBudget: 0 },
+                },
+            });
+
+            let jsonStr = response.text.trim();
+            const fenceRegex = /^```(\w*)?\s*\n?(.*?)\n?\s*```$/s;
+            const match = jsonStr.match(fenceRegex);
+            if (match && match[2]) {
+                jsonStr = match[2].trim();
+            }
+
+            const parsedData: ICareerAdvice = JSON.parse(jsonStr);
+
+            if (!parsedData.nextLevelSkills || !parsedData.growthTrajectories || !parsedData.strategicChallenge) {
+                throw new Error("Định dạng phản hồi từ AI không hợp lệ.");
+            }
+
+            setAdvice(parsedData);
+
+        } catch (err) {
+            console.error(err);
+            setError('Đã xảy ra lỗi khi tạo gợi ý. Vui lòng thử lại.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <section id="ai-advisor" className="section ai-tool-section">
+            <div className="container">
+                <h2 className="section-title">AI Cố Vấn Sự Nghiệp</h2>
+                <p className="section-subtitle">Nhận phân tích nhanh về chức danh của bạn qua lăng kính EPL & T-Shaped để khám phá các cơ hội phát triển.</p>
+                <div className="ai-tool-container">
+                    <input
+                        type="text"
+                        value={jobTitle}
+                        onChange={(e) => setJobTitle(e.target.value)}
+                        placeholder="Ví dụ: Giám đốc Marketing, Trưởng phòng kinh doanh..."
+                        aria-label="Job title input"
+                    />
+                    <button
+                        className="generate-button"
+                        onClick={handleGenerateAdvice}
+                        disabled={loading}
+                    >
+                        {loading && <div className="loader"></div>}
+                        <span>{loading ? 'Đang phân tích...' : 'Phân Tích Ngay'}</span>
+                    </button>
+
+                    {error && <p className="error-message">{error}</p>}
+
+                    {advice && (
+                        <div ref={resultsRef} className="ai-results">
+                            <div className="result-category">
+                                <h4>Kỹ Năng Cần Phát Triển (EPL)</h4>
+                                <ul>
+                                    {advice.nextLevelSkills.map((skill, i) => <li key={`skill-${i}`}>{skill}</li>)}
+                                </ul>
+                            </div>
+                            <div className="result-category">
+                                <h4>Lộ Trình Phát Triển Tiềm Năng (T-Shaped)</h4>
+                                <ul>
+                                    {advice.growthTrajectories.map((path, i) => <li key={`path-${i}`}>{path}</li>)}
+                                </ul>
+                            </div>
+                             <div className="result-category">
+                                <h4>Thách Thức Chiến Lược</h4>
+                                <p>{advice.strategicChallenge}</p>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </section>
+    );
+};
+
+const AIChatbot = () => {
+    const [isOpen, setIsOpen] = useState(false);
+    const [messages, setMessages] = useState<{ role: 'user' | 'model', text: string }[]>([
+        { role: 'model', text: 'Xin chào! Tôi là AI Cố vấn của DuoCareers. Tôi có thể giúp gì cho bạn hôm nay?' }
+    ]);
+    const [inputValue, setInputValue] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const chatRef = useRef<Chat | null>(null);
+    const messagesEndRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, [messages, isLoading]);
+
+    useEffect(() => {
+        if (!process.env.API_KEY) {
+            console.error("API Key not found for chatbot.");
+            return;
+        }
+        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY as string });
+        const systemInstruction = "You are a friendly and professional AI career advisor for DuoCareers, a Vietnamese company specializing in strategic career development. Your goal is to assist users by answering their questions about career growth, our services (like EPL & T-Shaped models), and providing helpful advice. Communicate clearly and concisely in Vietnamese. Do not make up information you don't know. Instead, guide them to contact us directly at contact@duocareers.com for specific inquiries.";
+
+        chatRef.current = ai.chats.create({
+            model: 'gemini-2.5-flash-preview-04-17',
+            config: { systemInstruction: systemInstruction },
+        });
+    }, []);
+
+    const handleSendMessage = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const text = inputValue.trim();
+        if (!text || isLoading || !chatRef.current) return;
+        
+        setInputValue('');
+        setMessages(prev => [...prev, { role: 'user', text }]);
+        setIsLoading(true);
+
+        try {
+            const stream = await chatRef.current.sendMessageStream({ message: text });
+            
+            let currentResponse = "";
+            setMessages(prev => [...prev, { role: 'model', text: "" }]);
+
+            for await (const chunk of stream) {
+                currentResponse += chunk.text;
+                 setMessages(prev => {
+                    const newMessages = [...prev];
+                    newMessages[newMessages.length - 1].text = currentResponse;
+                    return newMessages;
+                });
+            }
+        } catch (error) {
+            console.error("Chat error:", error);
+            setMessages(prev => [...prev, { role: 'model', text: "Rất tiếc, đã có lỗi xảy ra. Vui lòng thử lại sau." }]);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+    
+    return (
+        <>
+            <button className="chatbot-fab" onClick={() => setIsOpen(true)} aria-label="Open AI Chat">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 21 1.9-5.7a8.5 8.5 0 1 1 3.8 3.8z"></path></svg>
+            </button>
+
+            {isOpen && (
+                <div className={`chat-widget ${isOpen ? 'open' : ''}`}>
+                    <header className="chat-header">
+                        <h2>AI Cố vấn</h2>
+                        <button onClick={() => setIsOpen(false)} aria-label="Close Chat">×</button>
+                    </header>
+                    <div className="chat-messages">
+                        {messages.map((msg, index) => (
+                            <div key={index} className={`message-bubble ${msg.role}`}>
+                                {msg.text}
+                            </div>
+                        ))}
+                         {isLoading && (
+                            <div className="message-bubble model">
+                                <div className="typing-indicator">
+                                    <span></span><span></span><span></span>
+                                </div>
+                            </div>
+                        )}
+                        <div ref={messagesEndRef} />
+                    </div>
+                    <form className="chat-input-form" onSubmit={handleSendMessage}>
+                        <input
+                            type="text"
+                            value={inputValue}
+                            onChange={(e) => setInputValue(e.target.value)}
+                            placeholder="Nhập câu hỏi của bạn..."
+                            aria-label="Chat input"
+                            disabled={isLoading}
+                        />
+                        <button type="submit" disabled={isLoading || !inputValue.trim()} aria-label="Send Message">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                        </button>
+                    </form>
+                </div>
+            )}
+        </>
+    );
+};
+
+
+const LandingPageFooter = () => (
+    <footer id="contact" className="footer">
+        <div className="container">
+            <a href="#" className="logo">DuoCareers</a>
+            <p style={{ marginTop: '1rem' }}>Liên hệ với chúng tôi để bắt đầu hành trình kiến tạo sự nghiệp của bạn.</p>
+            <p>Email: contact@duocareers.com</p>
+            <br/>
+            <p>&copy; {new Date().getFullYear()} DuoCareers. All Rights Reserved.</p>
+        </div>
+    </footer>
+);
+
+
+const App = () => {
+    return (
+        <>
+            <LandingPageHeader />
+            <main>
+                <Hero />
+                <Solutions />
+                <CareerInsights />
+                <WhyChooseUs />
+                <Pricing />
+                <Blog />
+                <AITool />
+            </main>
+            <AIChatbot />
+            <LandingPageFooter />
+        </>
+    );
+};
+
+const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
+root.render(<App />);
